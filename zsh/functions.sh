@@ -204,28 +204,35 @@ log_firebase_events() {
 	adb logcat -v time -s FA FA-SVC | grep "Logging event"
 }
 
+# To use we need to install the following dependencies:
+#   brew install imagemagick pngquant
 optimize_image() {
 
 	if [ $# -eq 0 ]; then
-		echo "Usage: $0 <extension> [quality] [max_dimension]"
-		echo "Example: $0 jpg 75 2000"
+		echo "Usage: $0 <extension> [quality] [max_dimension] [min_size]"
+		echo "Example: $0 jpg 75 1920 500kb"
 		echo "  extension: jpg, jpeg, png, webp, etc."
-		echo "  quality: optional, defaults to 85"
-		echo "  max_dimension: optional, defaults to 2000"
+		echo "  quality: optional, defaults to 75"
+		echo "  max_dimension: optional, defaults to 1920 (Full HD)"
+		echo "  min_size: optional, defaults to 500kb (e.g., 100kb, 1mb, 2M)"
+		return
 	fi
 
 	EXTENSION="$1"
-	QUALITY="${2:-85}"
-	MIN_SIZE="500kb"
+	QUALITY="${2:-75}"
+	MAX_DIMENSION="${3:-1920}"
+	MIN_SIZE="${4:-500kb}"
 
 	echo "Scanning for *.${EXTENSION} files larger than ${MIN_SIZE}..."
 	echo "Quality: ${QUALITY}%"
+	echo "Max dimension: ${MAX_DIMENSION}px"
 	echo ""
 
 	FILES=$(find . -type f -iname "*.${EXTENSION}" -size +${MIN_SIZE})
 
 	if [ -z "$FILES" ]; then
 		echo "No *.${EXTENSION} files larger than ${MIN_SIZE} found."
+		return
 	fi
 
 	FILE_COUNT=$(echo "$FILES" | wc -l | tr -d ' ')
@@ -240,11 +247,24 @@ optimize_image() {
 
 	echo "$FILES" | while read -r file; do
 		original_size=$(stat -f%z "$file")
-		magick mogrify -quality "${QUALITY}" -strip "$file"
-		new_size=$(stat -f%z "$file")
-		reduction=$((100 - (new_size * 100 / original_size)))
 
-		echo "  $(basename "$file"): $(numfmt --to=iec-i --suffix=B $original_size) → $(numfmt --to=iec-i --suffix=B $new_size) (${reduction}% reduction)"
+		if [ "$EXTENSION" = "png" ]; then
+			pngquant --quality="${QUALITY}-$((QUALITY + 10))" --ext .png --force "$file"
+		else
+			magick mogrify -resize "${MAX_DIMENSION}x${MAX_DIMENSION}" -quality "${QUALITY}" -strip "$file"
+		fi
+
+		new_size=$(stat -f%z "$file")
+		
+		if [ "$new_size" -lt "$original_size" ]; then
+			reduction=$((100 - (new_size * 100 / original_size)))
+			echo "  $(basename "$file"): $(numfmt --to=iec-i --suffix=B $original_size) → $(numfmt --to=iec-i --suffix=B $new_size) (${reduction}% reduction)"
+		elif [ "$new_size" -gt "$original_size" ]; then
+			increase=$(((new_size * 100 / original_size) - 100))
+			echo "  $(basename "$file"): $(numfmt --to=iec-i --suffix=B $original_size) → $(numfmt --to=iec-i --suffix=B $new_size) (${increase}% increase)"
+		else
+			echo "  $(basename "$file"): $(numfmt --to=iec-i --suffix=B $original_size) (no change)"
+		fi
 	done
 
 	echo ""
