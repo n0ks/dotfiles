@@ -100,14 +100,14 @@ return {
         },
       })
 
-      pcall(require("telescope").load_extension("file_browser"))
-      pcall(require("telescope").load_extension("fzf"))
+      pcall(require("telescope").load_extension, "file_browser")
+      pcall(require("telescope").load_extension, "fzf")
 
       -- telescope.load_extension("git_worktree")
       -- telescope.load_extension("media_files")
       -- telescope.load_extension("advanced_git_search")
       -- telescope.load_extension("textcase")
-      pcall(require("telescope").load_extension("live_grep_args"))
+      pcall(require("telescope").load_extension, "live_grep_args")
 
       vim.keymap.set("n", "<leader>/", function()
         builtin.current_buffer_fuzzy_find(require("telescope.themes").get_dropdown({
