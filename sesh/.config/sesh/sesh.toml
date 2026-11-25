@@ -1,0 +1,13 @@
+#doccs: https://github.com/joshmedeski/sesh
+[default_session]
+startup_command = "nvim" 
+preview_command = "ls -la {}"   
+
+sort_order = ["tmux", "config", "tmuxinator", "zoxide"]
+
+[[window]]
+name = "git"
+startup_script = "git status" 
+
+[[window]]
+name = "shell"               
