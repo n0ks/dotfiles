@@ -77,6 +77,16 @@ return {
             map("n", "<F2>", ":FlutterReload<CR>", { buffer = bufnr })
             map("n", "<F3>", ":FlutterRestart<CR>", { buffer = bufnr })
             map("n", "<F4>", ":lua require('telescope').extensions.flutter.commands()<CR>", { buffer = bufnr })
+            -- Overrides the global <F5> (plugins/debugging.lua) on dart buffers: with no debug
+            -- session, pick a device and run on it; during a session, plain dap.continue().
+            map("n", "<F5>", function()
+              local dap = require("dap")
+              if dap.session() then
+                dap.continue()
+              else
+                vim.cmd("FlutterDevices")
+              end
+            end, { buffer = bufnr, desc = "Flutter: Select device & run / Debug: Continue" })
           end,
         },
       })
