@@ -1,14 +1,39 @@
+-- Breakpoint on the cursor line, if any (used to prefill condition / log message prompts).
+local function get_breakpoint_by_line()
+  local line = vim.api.nvim_win_get_cursor(0)[1]
+  local buf = vim.api.nvim_get_current_buf()
+  local bps = require("dap.breakpoints").get(buf)
+  return vim.iter(bps[buf] or {}):find(function(bp)
+    return bp.line == line
+  end)
+end
+
 return {
   {
     "mfussenegger/nvim-dap",
     dependencies = {
-      "theHamsta/nvim-dap-virtual-text",
       "leoluz/nvim-dap-go",
-      "rcarriga/nvim-dap-ui",
-      "nvim-neotest/nvim-nio",
+      -- Listed as a dependency so it is loaded (and its nvim-dap listeners registered)
+      -- whenever nvim-dap loads, whatever triggered it (keys, flutter-tools, neotest...).
+      {
+        "igorlfs/nvim-dap-view",
+        version = "1.*",
+        main = "dap-view",
+        opts = {
+          winbar = {
+            sections = { "watches", "scopes", "exceptions", "breakpoints", "threads", "repl", "console" },
+
+            default_section = "repl",
+            controls = { enabled = true },
+          },
+          virtual_text = { enabled = true },
+          -- Open on launch/attach, never close automatically: keeps the console tab
+          -- (and the output of a crashed session) visible until <F7>.
+          auto_toggle = "open",
+        },
+      },
     },
     keys = {
-      -- Basic debugging keymaps, feel free to change to your liking!
       {
         "<F5>",
         function()
@@ -48,49 +73,86 @@ return {
       {
         "<leader>B",
         function()
-          require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
+          local bp = get_breakpoint_by_line()
+          vim.ui.input({
+            prompt = "Breakpoint condition: ",
+            default = bp and bp.condition,
+            completion = "customlist,v:lua.require'dap-view'.complete",
+          }, function(input)
+            if input then
+              require("dap").set_breakpoint(input, bp and bp.hitCondition, bp and bp.logMessage)
+            end
+          end)
         end,
-        desc = "Debug: Set Breakpoint",
+        desc = "Debug: Set Conditional Breakpoint",
+      },
+      {
+        "<leader>dp",
+        function()
+          local bp = get_breakpoint_by_line()
+          vim.ui.input({
+            prompt = "Log point message (exprs in {}): ",
+            default = bp and bp.logMessage,
+            completion = "customlist,v:lua.require'dap-view'.complete",
+          }, function(input)
+            if input then
+              require("dap").set_breakpoint(bp and bp.condition, bp and bp.hitCondition, input)
+            end
+          end)
+        end,
+        desc = "Debug: Set Log Point",
       },
       -- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
       {
         "<F7>",
         function()
-          require("dapui").toggle()
+          require("dap-view").toggle()
         end,
-        desc = "Debug: See last session result.",
+        desc = "Debug: Toggle View",
+      },
+      {
+        "<M-\\>",
+        function()
+          require("dap-view").toggle()
+        end,
+        desc = "Debug: Toggle View",
       },
       {
         "<M-i>",
         function()
-          require("dapui").eval()
+          require("dap-view").hover()
         end,
-        desc = "Debug: Eval",
+        mode = { "n", "x" },
+        desc = "Debug: Hover / Eval",
+      },
+      {
+        "<leader>dw",
+        function()
+          require("dap-view").add_expr()
+        end,
+        mode = { "n", "x" },
+        desc = "Debug: Add Watch",
+      },
+      {
+        "<leader>d?",
+        function()
+          require("dap-view").jump_to_view("scopes")
+        end,
+        desc = "Debug: Scopes",
+      },
+      {
+        "<leader>dr",
+        function()
+          require("dap-view").jump_to_view("repl")
+        end,
+        desc = "Debug: REPL",
       },
     },
     config = function()
-      local dap, dapui = require("dap"), require("dapui")
+      local dap = require("dap")
       local utils = require("dap.utils")
 
-      dapui.setup({
-        icons = { expanded = "▾", collapsed = "▸", current_frame = "*" },
-        controls = {
-          icons = {
-            pause = "⏸",
-            play = "▶",
-            step_into = "⏎",
-            step_over = "⏭",
-            step_out = "⏮",
-            step_back = "b",
-            run_last = "▶▶",
-            terminate = "⏹",
-            disconnect = "⏏",
-          },
-        },
-      })
-
       require("dap-go").setup()
-      require("nvim-dap-virtual-text").setup()
 
       local js_based_languages = {
         "typescript",
@@ -122,7 +184,6 @@ return {
 
       vscode.type_to_filetypes["node"] = js_based_languages
       vscode.type_to_filetypes["pwa-node"] = js_based_languages
-      vscode.load_launchjs(nil, {})
 
       for _, language in pairs(js_based_languages) do
         dap.configurations[language] = {
@@ -178,35 +239,29 @@ return {
         }
       end
 
-      dap.listeners.after.event_initialized["dapui_config"] = dapui.open
-
-      dap.listeners.before.event_terminated["dapui_config"] = dapui.close
-
-      dap.listeners.before.event_exited["dapui_config"] = dapui.close
-
       -- DAP highlight groups
-      vim.api.nvim_set_hl(0, "DapBreakpointColor", { fg = "#3d59a1" })
-      vim.api.nvim_set_hl(0, "DapStoppedColor", { fg = "#9ece6a" })
-      vim.api.nvim_set_hl(0, "DapLogPointColor", { fg = "#FFFF00" })
-      vim.api.nvim_set_hl(0, "DapRejectedColor", { fg = "#f09000" })
-      vim.api.nvim_set_hl(0, "DapStoppedLine", { default = true, link = "Visual" })
+      -- vim.api.nvim_set_hl(0, "DapBreakpointColor", { fg = "#3d59a1" })
+      -- vim.api.nvim_set_hl(0, "DapStoppedColor", { fg = "#9ece6a" })
+      -- vim.api.nvim_set_hl(0, "DapLogPointColor", { fg = "#FFFF00" })
+      -- vim.api.nvim_set_hl(0, "DapRejectedColor", { fg = "#f09000" })
+      -- vim.api.nvim_set_hl(0, "DapStoppedLine", { default = true, link = "Visual" })
 
       -- DAP signs
-      local signs = {
-        { name = "DapBreakpoint", text = "●", texthl = "DapBreakpointColor" },
-        { name = "DapStopped", text = "▶", texthl = "DapStoppedColor", linehl = "DapStoppedLine" },
-        { name = "DapBreakpointCondition", text = "◆", texthl = "DapBreakpointColor" },
-        { name = "DapBreakpointRejected", text = "●", texthl = "DapRejectedColor" },
-        { name = "DapLogPoint", text = "◆", texthl = "DapLogPointColor" },
-      }
-      for _, sign in ipairs(signs) do
-        vim.fn.sign_define(sign.name, {
-          text = sign.text,
-          texthl = sign.texthl,
-          linehl = sign.linehl or "",
-          numhl = "",
-        })
-      end
+      -- local signs = {
+      --   { name = "DapBreakpoint", text = "●", texthl = "DapBreakpointColor" },
+      --   { name = "DapStopped", text = "▶", texthl = "DapStoppedColor", linehl = "DapStoppedLine" },
+      --   { name = "DapBreakpointCondition", text = "◆", texthl = "DapBreakpointColor" },
+      --   { name = "DapBreakpointRejected", text = "●", texthl = "DapRejectedColor" },
+      --   { name = "DapLogPoint", text = "◆", texthl = "DapLogPointColor" },
+      -- }
+      -- for _, sign in ipairs(signs) do
+      --   vim.fn.sign_define(sign.name, {
+      --     text = sign.text,
+      --     texthl = sign.texthl,
+      --     linehl = sign.linehl or "",
+      --     numhl = "",
+      --   })
+      -- end
 
       dap.defaults.fallback.exception_breakpoints = { "raised" }
 

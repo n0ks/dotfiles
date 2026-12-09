@@ -5,16 +5,11 @@ local act = wezterm.action
 -- This will hold the configuration.
 local config = wezterm.config_builder()
 
-config.font = wezterm.font("JetBrains Mono", { stretch = "Expanded" })
+config.font = wezterm.font("JetBrainsMono Nerd Font Mono", { stretch = "Expanded" })
 
--- config.colors = require("cyberdream")
-config.color_scheme = 'Chalk (base16)'
+config.color_scheme = "rose-pine"
 
--- config.colors.tab_bar = {
---   background = "rgba(0,0,0,0)",
--- }
-
-config.window_background_opacity = 0.95
+config.window_background_opacity = 0.9
 config.animation_fps = 120
 config.max_fps = 120
 config.window_decorations = "RESIZE"
@@ -26,19 +21,19 @@ config.initial_rows = 50
 config.adjust_window_size_when_changing_font_size = false
 
 config.window_padding = {
-  left = 2,
-  right = 2,
-  top = 2,
-  bottom = 2,
+	left = 2,
+	right = 2,
+	top = 2,
+	bottom = 2,
 }
 
 config.default_workspace = "home"
 config.line_height = 1.2
 
 config.keys = {
-  { key = "Enter", mods = "ALT", action = act.DisableDefaultAssignment },
+	{ key = "Enter", mods = "ALT", action = act.DisableDefaultAssignment },
 
-  { key = "Enter", mods = "CMD", action = act.ToggleFullScreen },
+	{ key = "Enter", mods = "CMD", action = act.ToggleFullScreen },
 }
 
 config.mouse_bindings = {
@@ -55,9 +50,9 @@ config.hide_tab_bar_if_only_one_tab = true
 config.macos_window_background_blur = 50
 
 config.visual_bell = {
-  fade_in_duration_ms = 75,
-  fade_out_duration_ms = 75,
-  target = 'CursorColor',
+	fade_in_duration_ms = 75,
+	fade_out_duration_ms = 75,
+	target = "CursorColor",
 }
 
 -- config.window_frame = {

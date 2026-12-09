@@ -169,6 +169,9 @@ map("n", "<leader>sd", ":lua require('noks.configs.telescope').search_dotfiles()
 map("n", "<leader>no", ":lua require('noks.configs.telescope').search_notes()<CR>")
 map("n", "<leader>fq", ":lua require('noks.configs.telescope').live_grep_qflist()<CR>")
 map("n", "<leader>sw", ":lua require('noks.configs.telescope').search_wallpapers()<CR>")
+map("n", "<leader>sc", function()
+  require("telescope.builtin").colorscheme({ enable_preview = true })
+end, { desc = "[S]earch [C]olorschemes" })
 map("n", "<leader>ds", ":Telescope lsp_document_symbols<CR>")
 map("n", "<leader>fg", ":lua require('telescope').extensions.live_grep_args.live_grep_args()<CR>")
 
@@ -240,11 +243,4 @@ end)
 -- ╭──────────────────────────────────────────────────────────╮
 -- │                          DAP                              │
 -- ╰──────────────────────────────────────────────────────────╯
--- map("n", "<leader>db", ":lua require'dap'.toggle_breakpoint()<CR>")
--- map("n", "<leader>dB", ":lua require'dap'.set_breakpoint(vim.fn.input('Breakpoint condition: '))<CR>")
--- map("n", "<leader>lp", ":lua require'dap'.set_breakpoint(nil, nil, vim.fn.input('Log point message: '))<CR>")
-map("n", "<leader>dr", ":lua require'dap'.repl.open()<CR>")
-map("n", "<leader>d?", ":lua require'dapui'.float_element('scopes')<CR>")
-map("n", "<leader>dw", ":lua require'dap.ui.widgets'.hover()<CR>")
-map("n", "<M-\\>", ":lua require('dapui').toggle()<CR>")
-map("n", "<M-o>", ":lua require('dapui').float_element()<CR>")
+-- DAP keymaps live in plugins/debugging.lua (lazy keys)
