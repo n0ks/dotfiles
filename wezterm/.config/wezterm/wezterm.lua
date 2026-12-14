@@ -55,6 +55,8 @@ config.visual_bell = {
 	target = "CursorColor",
 }
 
+config.audible_bell = "Disabled"
+
 -- config.window_frame = {
 --         inactive_titlebar_bg = "none",
 --         active_titlebar_bg = "none",
