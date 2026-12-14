@@ -29,10 +29,7 @@ return {
     },
     event = "VeryLazy",
   },
-
-  {
-    "numToStr/Comment.nvim",
-    event = "VeryLazy",
-    opts = {},
-  },
+  -- No Comment.nvim: Neovim's built-in `gc`/`gcc` covers it. Comment.nvim (unmaintained since
+  -- 2024) fails with "[Comment.nvim] nil" on 0.12, where vim.treesitter.get_parser() returns nil
+  -- for a buffer without a parser instead of throwing.
 }

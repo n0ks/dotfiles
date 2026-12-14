@@ -31,9 +31,27 @@ return {
         debugger = {
           enabled = true,
           run_via_dap = true,
+          -- flutter-tools only offers what is in dap.configurations.dart (it resets that list to
+          -- its own defaults right before calling this). nvim-dap's built-in launch.json provider
+          -- only feeds dap.continue(), so the launch.json entries still have to be appended here
+          -- for :FlutterRun to see them. getconfigs() replaces the deprecated load_launchjs().
           register_configurations = function(_)
-            -- require("dap").configurations.dart = {}
-            require("dap.ext.vscode").load_launchjs()
+            local dap = require("dap")
+            local ok, launchjs = pcall(require("dap.ext.vscode").getconfigs)
+            if not ok then
+              vim.notify(("flutter-tools: can't read launch.json: %s"):format(launchjs), vim.log.levels.WARN)
+              return
+            end
+            local configs = dap.configurations.dart or {}
+            for _, c in ipairs(launchjs) do
+              if c.type == "dart" then
+                configs = vim.tbl_filter(function(existing)
+                  return existing.name ~= c.name
+                end, configs)
+                table.insert(configs, c)
+              end
+            end
+            dap.configurations.dart = configs
           end,
         },
         dev_log = {
@@ -62,10 +80,8 @@ return {
             lineLength = 120,
             inlayHints = false,
           },
-          color = {
-            enabled = true,
-            virtual_text = false,
-          },
+          -- No `color` block: plugin-managed document colors are deprecated on Neovim 0.12+,
+          -- where vim.lsp.document_color is on by default (style "background").
           on_attach = function(_, bufnr)
             local map = require("noks.configs.utils").map
 
